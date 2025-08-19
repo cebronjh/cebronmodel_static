@@ -1,0 +1,414 @@
+import React, { useState, useMemo } from 'react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from 'recharts';
+
+const FinancialModel = () => {
+  const [currentRevenue, setCurrentRevenue] = useState(100);
+  const [projectionYears, setProjectionYears] = useState(10);
+  const [acquisitions, setAcquisitions] = useState([
+    { year: 2, revenueAdd: 20, description: 'Strategic acquisition' },
+    { year: 4, revenueAdd: 35, description: 'Market expansion' }
+  ]);
+
+  const addAcquisition = () => {
+    setAcquisitions([...acquisitions, { year: 1, revenueAdd: 0, description: '' }]);
+  };
+
+  const updateAcquisition = (index, field, value) => {
+    const updated = [...acquisitions];
+    updated[index][field] = field === 'year' || field === 'revenueAdd' ? Number(value) : value;
+    setAcquisitions(updated);
+  };
+
+  const removeAcquisition = (index) => {
+    setAcquisitions(acquisitions.filter((_, i) => i !== index));
+  };
+
+  const projectionData = useMemo(() => {
+    const data = [];
+    const years = Math.max(projectionYears, 12);
+    
+    for (let year = 0; year <= years; year++) {
+      const organic10 = currentRevenue * Math.pow(1.10, year);
+      const organic15 = currentRevenue * Math.pow(1.15, year);
+      
+      // Calculate acquisitions impact
+      let acquisitionBoost = 0;
+      acquisitions.forEach(acq => {
+        if (year >= acq.year) {
+          // Acquisition revenue grows at same rate from year of acquisition
+          const yearsFromAcquisition = year - acq.year;
+          acquisitionBoost += acq.revenueAdd * Math.pow(1.10, yearsFromAcquisition);
+        }
+      });
+
+      const withAcquisitions10 = organic10 + acquisitionBoost;
+      
+      data.push({
+        year: year === 0 ? 'Current' : `Year ${year}`,
+        yearNum: year,
+        organic10: Math.round(organic10 * 10) / 10,
+        organic15: Math.round(organic15 * 10) / 10,
+        withAcquisitions: Math.round(withAcquisitions10 * 10) / 10,
+        acquisitionBoost: Math.round(acquisitionBoost * 10) / 10
+      });
+    }
+    
+    return data;
+  }, [currentRevenue, projectionYears, acquisitions]);
+
+  const keyMetrics = useMemo(() => {
+    const year5 = projectionData[5];
+    const year10 = projectionData[10];
+    const year12 = projectionData[12];
+    
+    const ebitdaMargin = 0.12; // 12% EBITDA margin
+    const organicMultiple = 6; // 6x multiple for organic growth
+    const acquisitionMultiple = 12; // 12x multiple for acquisition scenario
+    
+    return {
+      year5: {
+        organic10: year5?.organic10 || 0,
+        organic15: year5?.organic15 || 0,
+        withAcquisitions: year5?.withAcquisitions || 0,
+        organicEbitda10: (year5?.organic10 || 0) * ebitdaMargin,
+        organicEbitda15: (year5?.organic15 || 0) * ebitdaMargin,
+        acquisitionEbitda: (year5?.withAcquisitions || 0) * ebitdaMargin,
+        organicValuation10: (year5?.organic10 || 0) * ebitdaMargin * organicMultiple,
+        organicValuation15: (year5?.organic15 || 0) * ebitdaMargin * organicMultiple,
+        acquisitionValuation: (year5?.withAcquisitions || 0) * ebitdaMargin * acquisitionMultiple
+      },
+      year10: {
+        organic10: year10?.organic10 || 0,
+        organic15: year10?.organic15 || 0,
+        withAcquisitions: year10?.withAcquisitions || 0,
+        organicEbitda10: (year10?.organic10 || 0) * ebitdaMargin,
+        organicEbitda15: (year10?.organic15 || 0) * ebitdaMargin,
+        acquisitionEbitda: (year10?.withAcquisitions || 0) * ebitdaMargin,
+        organicValuation10: (year10?.organic10 || 0) * ebitdaMargin * organicMultiple,
+        organicValuation15: (year10?.organic15 || 0) * ebitdaMargin * organicMultiple,
+        acquisitionValuation: (year10?.withAcquisitions || 0) * ebitdaMargin * acquisitionMultiple
+      },
+      year12: {
+        organic10: year12?.organic10 || 0,
+        organic15: year12?.organic15 || 0,
+        withAcquisitions: year12?.withAcquisitions || 0,
+        organicEbitda10: (year12?.organic10 || 0) * ebitdaMargin,
+        organicEbitda15: (year12?.organic15 || 0) * ebitdaMargin,
+        acquisitionEbitda: (year12?.withAcquisitions || 0) * ebitdaMargin,
+        organicValuation10: (year12?.organic10 || 0) * ebitdaMargin * organicMultiple,
+        organicValuation15: (year12?.organic15 || 0) * ebitdaMargin * organicMultiple,
+        acquisitionValuation: (year12?.withAcquisitions || 0) * ebitdaMargin * acquisitionMultiple
+      }
+    };
+  }, [projectionData]);
+
+  const formatCurrency = (value) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1
+    }).format(value * 1000000);
+  };
+
+  return (
+    <div className="p-6 max-w-7xl mx-auto bg-white">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">Financial Growth Model</h1>
+        <p className="text-gray-600">Investment Banking Business Development Tool</p>
+      </div>
+
+      {/* Input Section */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div className="bg-blue-50 p-6 rounded-lg">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">Base Parameters</h2>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Current Annual Revenue ($M)
+              </label>
+              <input
+                type="number"
+                value={currentRevenue}
+                onChange={(e) => setCurrentRevenue(Number(e.target.value))}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Projection Period (Years)
+              </label>
+              <select
+                value={projectionYears}
+                onChange={(e) => setProjectionYears(Number(e.target.value))}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value={5}>5 Years</option>
+                <option value={10}>10 Years</option>
+                <option value={12}>12 Years</option>
+                <option value={15}>15 Years</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-green-50 p-6 rounded-lg">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">Key Milestones - Revenue</h2>
+          <div className="space-y-3">
+            <div className="flex justify-between items-center">
+              <span className="font-medium">5-Year (10% CAGR):</span>
+              <span className="font-bold text-green-700">{formatCurrency(keyMetrics.year5.organic10)}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="font-medium">5-Year (15% CAGR):</span>
+              <span className="font-bold text-green-700">{formatCurrency(keyMetrics.year5.organic15)}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="font-medium">10-Year (10% CAGR):</span>
+              <span className="font-bold text-blue-700">{formatCurrency(keyMetrics.year10.organic10)}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="font-medium">10-Year (15% CAGR):</span>
+              <span className="font-bold text-blue-700">{formatCurrency(keyMetrics.year10.organic15)}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="font-medium">With Acquisitions:</span>
+              <span className="font-bold text-purple-700">{formatCurrency(keyMetrics.year10.withAcquisitions)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* EBITDA and Valuation Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div className="bg-orange-50 p-6 rounded-lg">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">EBITDA Projections (12% Margin)</h2>
+          <div className="space-y-3">
+            <div className="border-b border-orange-200 pb-2">
+              <h3 className="font-semibold text-gray-800 mb-2">5-Year EBITDA</h3>
+              <div className="flex justify-between items-center text-sm">
+                <span>10% CAGR:</span>
+                <span className="font-bold">{formatCurrency(keyMetrics.year5.organicEbitda10)}</span>
+              </div>
+              <div className="flex justify-between items-center text-sm">
+                <span>15% CAGR:</span>
+                <span className="font-bold">{formatCurrency(keyMetrics.year5.organicEbitda15)}</span>
+              </div>
+              <div className="flex justify-between items-center text-sm">
+                <span>With Acquisitions:</span>
+                <span className="font-bold text-purple-700">{formatCurrency(keyMetrics.year5.acquisitionEbitda)}</span>
+              </div>
+            </div>
+            <div>
+              <h3 className="font-semibold text-gray-800 mb-2">10-Year EBITDA</h3>
+              <div className="flex justify-between items-center text-sm">
+                <span>10% CAGR:</span>
+                <span className="font-bold">{formatCurrency(keyMetrics.year10.organicEbitda10)}</span>
+              </div>
+              <div className="flex justify-between items-center text-sm">
+                <span>15% CAGR:</span>
+                <span className="font-bold">{formatCurrency(keyMetrics.year10.organicEbitda15)}</span>
+              </div>
+              <div className="flex justify-between items-center text-sm">
+                <span>With Acquisitions:</span>
+                <span className="font-bold text-purple-700">{formatCurrency(keyMetrics.year10.acquisitionEbitda)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-indigo-50 p-6 rounded-lg">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">Enterprise Valuations</h2>
+          <div className="space-y-3">
+            <div className="border-b border-indigo-200 pb-2">
+              <h3 className="font-semibold text-gray-800 mb-2">5-Year Valuations</h3>
+              <div className="flex justify-between items-center text-sm">
+                <span>10% CAGR (6x):</span>
+                <span className="font-bold">{formatCurrency(keyMetrics.year5.organicValuation10)}</span>
+              </div>
+              <div className="flex justify-between items-center text-sm">
+                <span>15% CAGR (6x):</span>
+                <span className="font-bold">{formatCurrency(keyMetrics.year5.organicValuation15)}</span>
+              </div>
+              <div className="flex justify-between items-center text-sm">
+                <span>With Acquisitions (12x):</span>
+                <span className="font-bold text-purple-700">{formatCurrency(keyMetrics.year5.acquisitionValuation)}</span>
+              </div>
+            </div>
+            <div>
+              <h3 className="font-semibold text-gray-800 mb-2">10-Year Valuations</h3>
+              <div className="flex justify-between items-center text-sm">
+                <span>10% CAGR (6x):</span>
+                <span className="font-bold">{formatCurrency(keyMetrics.year10.organicValuation10)}</span>
+              </div>
+              <div className="flex justify-between items-center text-sm">
+                <span>15% CAGR (6x):</span>
+                <span className="font-bold">{formatCurrency(keyMetrics.year10.organicValuation15)}</span>
+              </div>
+              <div className="flex justify-between items-center text-sm">
+                <span>With Acquisitions (12x):</span>
+                <span className="font-bold text-purple-700">{formatCurrency(keyMetrics.year10.acquisitionValuation)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Acquisitions Section */}
+      <div className="mb-8 bg-purple-50 p-6 rounded-lg">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-xl font-semibold text-gray-900">Acquisition Modeling</h2>
+          <button
+            onClick={addAcquisition}
+            className="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 transition-colors"
+          >
+            Add Acquisition
+          </button>
+        </div>
+        
+        <div className="space-y-3">
+          {acquisitions.map((acq, index) => (
+            <div key={index} className="grid grid-cols-1 md:grid-cols-4 gap-3 p-3 bg-white rounded-lg">
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Year</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="15"
+                  value={acq.year}
+                  onChange={(e) => updateAcquisition(index, 'year', e.target.value)}
+                  className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Revenue Add ($M)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={acq.revenueAdd}
+                  onChange={(e) => updateAcquisition(index, 'revenueAdd', e.target.value)}
+                  className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Description</label>
+                <input
+                  type="text"
+                  value={acq.description}
+                  onChange={(e) => updateAcquisition(index, 'description', e.target.value)}
+                  className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                  placeholder="e.g., Market expansion"
+                />
+              </div>
+              <div className="flex items-end">
+                <button
+                  onClick={() => removeAcquisition(index)}
+                  className="px-3 py-1 bg-red-500 text-white rounded text-sm hover:bg-red-600 transition-colors"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Charts Section */}
+      <div className="space-y-8">
+        <div className="bg-white p-6 rounded-lg shadow-lg">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">Revenue Growth Projections</h2>
+          <ResponsiveContainer width="100%" height={400}>
+            <LineChart data={projectionData.slice(0, projectionYears + 1)}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="year" />
+              <YAxis tickFormatter={(value) => `$${value}M`} />
+              <Tooltip formatter={(value) => [`$${value}M`, '']} />
+              <Legend />
+              <Line 
+                type="monotone" 
+                dataKey="organic10" 
+                stroke="#2563eb" 
+                strokeWidth={3}
+                name="10% CAGR (Organic)" 
+              />
+              <Line 
+                type="monotone" 
+                dataKey="organic15" 
+                stroke="#dc2626" 
+                strokeWidth={3}
+                name="15% CAGR (Organic)" 
+              />
+              <Line 
+                type="monotone" 
+                dataKey="withAcquisitions" 
+                stroke="#7c3aed" 
+                strokeWidth={3}
+                name="10% CAGR + Acquisitions" 
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="bg-white p-6 rounded-lg shadow-lg">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">Acquisition Impact Analysis</h2>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={projectionData.slice(0, projectionYears + 1)}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="year" />
+              <YAxis tickFormatter={(value) => `$${value}M`} />
+              <Tooltip formatter={(value) => [`$${value}M`, '']} />
+              <Legend />
+              <Bar dataKey="organic10" fill="#3b82f6" name="Organic Growth" />
+              <Bar dataKey="acquisitionBoost" fill="#8b5cf6" name="Acquisition Boost" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Summary Table */}
+      <div className="mt-8 bg-white rounded-lg shadow-lg overflow-hidden">
+        <h2 className="text-xl font-semibold text-gray-900 p-6 pb-4">Detailed Projections</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-4 py-3 text-left font-medium text-gray-900">Year</th>
+                <th className="px-4 py-3 text-right font-medium text-gray-900">10% CAGR Revenue</th>
+                <th className="px-4 py-3 text-right font-medium text-gray-900">15% CAGR Revenue</th>
+                <th className="px-4 py-3 text-right font-medium text-gray-900">With Acquisitions</th>
+                <th className="px-4 py-3 text-right font-medium text-gray-900">Organic EBITDA (12%)</th>
+                <th className="px-4 py-3 text-right font-medium text-gray-900">Organic Value (6x)</th>
+                <th className="px-4 py-3 text-right font-medium text-gray-900">Acquisition Value (12x)</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-200">
+              {projectionData.slice(0, Math.min(projectionYears + 1, 13)).map((row, index) => {
+                const ebitdaMargin = 0.12;
+                const organicMultiple = 6;
+                const acquisitionMultiple = 12;
+                const organicEbitda = row.organic10 * ebitdaMargin;
+                const acquisitionEbitda = row.withAcquisitions * ebitdaMargin;
+                const organicValuation = organicEbitda * organicMultiple;
+                const acquisitionValuation = acquisitionEbitda * acquisitionMultiple;
+                
+                return (
+                  <tr key={index} className={index === 0 ? 'bg-blue-50' : ''}>
+                    <td className="px-4 py-3 font-medium text-gray-900">{row.year}</td>
+                    <td className="px-4 py-3 text-right">{formatCurrency(row.organic10)}</td>
+                    <td className="px-4 py-3 text-right">{formatCurrency(row.organic15)}</td>
+                    <td className="px-4 py-3 text-right font-medium text-purple-700">{formatCurrency(row.withAcquisitions)}</td>
+                    <td className="px-4 py-3 text-right text-orange-600">{formatCurrency(organicEbitda)}</td>
+                    <td className="px-4 py-3 text-right text-green-600 font-medium">{formatCurrency(organicValuation)}</td>
+                    <td className="px-4 py-3 text-right text-indigo-600 font-bold">{formatCurrency(acquisitionValuation)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default FinancialModel;
